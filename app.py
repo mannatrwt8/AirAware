@@ -12,10 +12,10 @@ st.set_page_config(
 )
 
 # Load dataset and model
-df = pd.read_csv('/content/AirAware_Cleaned_Backup.csv')
+df = pd.read_csv('AirAware_Cleaned_Backup.csv')
 df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
 
-bundle = joblib.load('/content/AirAware_Model_Bundle.pkl')
+bundle = joblib.load('AirAware_Model_Bundle (1).pkl')
 
 model = bundle['model']
 features = bundle['features']
