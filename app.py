@@ -202,63 +202,168 @@ city_data = df[df["City"] == selected_city].copy()
 valid_aqi = pd.to_numeric(city_data["AQI"], errors="coerce").dropna()
 
 # -----------------------------------------
+
+# -----------------------------------------
 # 7. HOME PAGE
 # -----------------------------------------
+
 if page == "🏠 Home":
 
-    st.markdown(
-        """
-        <div class="hero">
-            <h1>🌍 Welcome to AirAware</h1>
-            <p>Understand the air you breathe. Explore pollution.
-            Estimate air quality. Make informed decisions.</p>
-            <p><b>AI-Powered Air Quality & Health Risk Intelligence System</b></p>
-        </div>
-        """,
-        unsafe_allow_html=True
-    )
+    # HERO SECTION
+    st.markdown("""
+    <div style="
+        background: linear-gradient(120deg, #052E2B, #086F5B, #0F766E);
+        padding: 65px 45px;
+        border-radius: 25px;
+        color: white;
+        margin-bottom: 30px;
+    ">
+        <p style="color:#99F6E4; letter-spacing:3px; font-weight:700;">
+            AIR QUALITY INTELLIGENCE PLATFORM
+        </p>
+        <h1 style="color:white; font-size:52px;">
+            Breathe smarter.<br>Understand your air.
+        </h1>
+        <p style="font-size:18px; color:#D1FAE5;">
+            Explore India's historical air quality.
+            Understand pollution patterns.
+            Discover the power of machine learning.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
 
-    st.subheader("Making Air Quality Data Understandable")
+    # INTRODUCTION
+    st.markdown("## Welcome to AirAware")
 
     st.write(
-        "AirAware is a data analytics and machine-learning project "
-        "that explores historical air pollution patterns across Indian cities."
+        "AirAware is an AI-powered air quality and health "
+        "risk intelligence project. It combines historical "
+        "air pollution data, data analytics and machine learning "
+        "to make air quality information easier to understand."
     )
 
-    c1, c2, c3 = st.columns(3)
+    st.divider()
 
-    with c1:
-        st.markdown(
-            '<div class="info-card"><h3>📊 Explore</h3>'
-            '<p>Understand historical AQI patterns and pollution trends.</p></div>',
-            unsafe_allow_html=True
+    # WHY AIR AWARE
+    st.markdown("## Why AirAware?")
+
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.markdown("### 🌍 Understand")
+        st.write(
+            "Learn about air quality and the effects "
+            "of different pollutants."
         )
 
-    with c2:
-        st.markdown(
-            '<div class="info-card"><h3>🤖 Predict</h3>'
-            '<p>Estimate AQI using pollutant readings and a trained ML model.</p></div>',
-            unsafe_allow_html=True
+    with col2:
+        st.markdown("### 📊 Analyze")
+        st.write(
+            "Explore historical AQI data and compare "
+            "pollution levels across cities."
         )
 
-    with c3:
-        st.markdown(
-            '<div class="info-card"><h3>❤️ Understand</h3>'
-            '<p>Explore general health guidance related to AQI categories.</p></div>',
-            unsafe_allow_html=True
+    with col3:
+        st.markdown("### 🤖 Estimate")
+        st.write(
+            "Use machine learning to estimate AQI "
+            "from pollutant readings."
         )
 
     st.divider()
-    st.subheader("Explore Your City's Air Quality")
 
-    st.write(f"Your currently selected city is **{selected_city}**.")
+    # HOW IT WORKS
+    st.markdown("## How does AirAware work?")
 
-    if not valid_aqi.empty:
-        st.metric("Average Historical AQI", round(valid_aqi.mean(), 2))
+    steps = [
+        ("01", "Data Collection", "Historical air quality dataset."),
+        ("02", "Data Cleaning", "Prepare and process the dataset."),
+        ("03", "Data Analysis", "Study AQI and pollutant patterns."),
+        ("04", "Machine Learning", "Use the trained prediction model."),
+        ("05", "AQI Estimation", "Estimate AQI using pollutant readings.")
+    ]
 
-    st.info("Choose Dashboard or Pollution Analysis from the sidebar to explore the data.")
+    for number, heading, description in steps:
+        with st.container(border=True):
+            st.markdown(f"### {number} — {heading}")
+            st.write(description)
 
-# -----------------------------------------
+    st.divider()
+
+    # EXPLORE FEATURES
+    st.markdown("## Explore AirAware")
+
+    tab1, tab2, tab3, tab4 = st.tabs([
+        "📊 Dashboard",
+        "🧪 Pollution Analysis",
+        "🤖 AI Prediction",
+        "❤️ Health Insights"
+    ])
+
+    with tab1:
+        st.write(
+            "Explore historical AQI trends, average AQI "
+            "and city-level air quality."
+        )
+
+    with tab2:
+        st.write(
+            "Understand pollutant levels and compare "
+            "air quality across Indian cities."
+        )
+
+    with tab3:
+        st.write(
+            "Enter pollutant values and get an experimental "
+            "AQI estimate from the trained ML model."
+        )
+
+    with tab4:
+        st.write(
+            "Understand AQI categories and general "
+            "health-related guidance."
+        )
+
+    st.divider()
+
+    # TECHNOLOGY
+    st.markdown("## Technology Behind AirAware")
+
+    st.write(
+        "🐍 Python  |  🐼 Pandas  |  🔢 NumPy  |  "
+        "📈 Plotly  |  🤖 Scikit-learn  |  "
+        "⚙️ Joblib  |  🌐 Streamlit"
+    )
+
+    st.info(
+        "Dataset coverage: Historical Indian air quality data, "
+        "2015–2020. This project does not provide live AQI readings."
+    )
+
+    # FINAL SECTION
+    st.markdown("""
+    <div style="
+        background: linear-gradient(120deg, #052E2B, #086F5B);
+        padding: 35px;
+        border-radius: 20px;
+        text-align: center;
+        color: white;
+    ">
+        <h2 style="color:white;">
+            Understand the air. Explore the data.
+        </h2>
+        <p style="color:#CCFBF1;">
+            Welcome to AirAware — where data meets environmental awareness.
+        </p>
+    </div>
+    """, unsafe_allow_html=True)
+
+    st.caption(
+        "AirAware is an educational project based on historical "
+        "2015–2020 data. It does not provide live AQI readings, "
+        "official CPCB measurements or medical diagnosis."
+    )
+
 # 8. DASHBOARD PAGE
 # -----------------------------------------
 elif page == "📊 Dashboard":
