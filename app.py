@@ -4,158 +4,508 @@ import pandas as pd
 import plotly.express as px
 import joblib
 
-# Page configuration
+# -----------------------------------------
+# 1. PAGE CONFIGURATION
+# -----------------------------------------
 st.set_page_config(
-    page_title="AirAware Dashboard",
+    page_title="AirAware | Air Quality Intelligence",
     page_icon="🌍",
-    layout="wide"
+    layout="wide",
+    initial_sidebar_state="expanded"
 )
 
-# Load dataset and model
-df = pd.read_csv('AirAware_Cleaned_Backup.csv')
-df['Date'] = pd.to_datetime(df['Date'], errors='coerce')
+# -----------------------------------------
+# 2. LOAD DATA AND MODEL
+# -----------------------------------------
+@st.cache_data
+def load_data():
+    data = pd.read_csv("AirAware_Cleaned_Backup.csv")
+    data["Date"] = pd.to_datetime(data["Date"], errors="coerce")
+    return data
 
-bundle = joblib.load('AirAware_Model_Bundle (1).pkl')
+@st.cache_resource
+def load_model():
+    return joblib.load("AirAware_Model_Bundle (1).pkl")
 
-model = bundle['model']
-features = bundle['features']
+try:
+    df = load_data()
+    bundle = load_model()
+    model = bundle["model"]
+    features = bundle["features"]
+except Exception as e:
+    st.error(f"Unable to load project files: {e}")
+    st.stop()
 
-# Dashboard heading
-st.title("🌍 AirAware")
-st.subheader(
-    "AI-Powered Air Quality & Health Risk Intelligence System"
+# -----------------------------------------
+# 3. AQI CATEGORY FUNCTION
+# -----------------------------------------
+def get_aqi_category(aqi):
+    if aqi <= 50:
+        return "Good"
+    elif aqi <= 100:
+        return "Satisfactory"
+    elif aqi <= 200:
+        return "Moderately Polluted"
+    elif aqi <= 300:
+        return "Poor"
+    elif aqi <= 400:
+        return "Very Poor"
+    return "Severe"
+
+def get_aqi_advice(category):
+    advice = {
+        "Good": "Air quality is considered good. Enjoy normal outdoor activities.",
+        "Satisfactory": "Generally acceptable air quality. Sensitive individuals should monitor symptoms.",
+        "Moderately Polluted": "People with respiratory or heart conditions should consider limiting prolonged outdoor exertion.",
+        "Poor": "Consider reducing prolonged outdoor exertion, especially if you are sensitive to air pollution.",
+        "Very Poor": "Avoid prolonged outdoor exertion and follow local public-health guidance.",
+        "Severe": "Minimize outdoor exposure and follow official health advisories."
+    }
+    return advice.get(category, "Follow local official air-quality guidance.")
+
+# -----------------------------------------
+# 4. SIDEBAR AND THEME
+# -----------------------------------------
+st.sidebar.markdown("# 🌍 AirAware")
+st.sidebar.caption("AI-Powered Air Quality Intelligence")
+st.sidebar.divider()
+
+dark_mode = st.sidebar.toggle("🌙 Dark Mode", value=True)
+
+page = st.sidebar.radio(
+    "NAVIGATION",
+    [
+        "🏠 Home",
+        "📊 Dashboard",
+        "🧪 Pollution Analysis",
+        "🤖 AI Prediction",
+        "❤️ Health Insights",
+        "ℹ️ About AirAware"
+    ]
 )
 
-st.info("Historical India Air Quality Dataset: 2015–2020")
+st.sidebar.divider()
 
-# Sidebar
-st.sidebar.title("AirAware Navigation")
+cities = sorted(df["City"].dropna().unique())
 
-selected_city = st.sidebar.selectbox(
-    "Choose Your City",
-    sorted(df['City'].dropna().unique())
+if not cities:
+    st.error("No city information found in the dataset.")
+    st.stop()
+
+selected_city = st.sidebar.selectbox("📍 Select City", cities)
+
+st.sidebar.divider()
+st.sidebar.caption("📅 Dataset period: 2015–2020")
+st.sidebar.caption("Built with Python, ML and Streamlit")
+
+# -----------------------------------------
+# 5. CUSTOM WEBSITE DESIGN
+# -----------------------------------------
+if dark_mode:
+    background = "#0B1220"
+    card = "#172337"
+    text = "#F1F5F9"
+    muted = "#A6B3C5"
+    accent = "#2DD4BF"
+    template = "plotly_dark"
+else:
+    background = "#F4F8F6"
+    card = "#FFFFFF"
+    text = "#172B25"
+    muted = "#64748B"
+    accent = "#159A75"
+    template = "plotly_white"
+
+st.markdown(
+    f"""
+    <style>
+    .stApp {{
+        background-color: {background};
+        color: {text};
+    }}
+
+    [data-testid="stSidebar"] {{
+        background-color: {card};
+    }}
+
+    [data-testid="stMetric"] {{
+        background-color: {card};
+        padding: 20px;
+        border-radius: 14px;
+        border: 1px solid {accent}33;
+    }}
+
+    h1, h2, h3 {{
+        color: {text} !important;
+    }}
+
+    p, label, .stMarkdown {{
+        color: {text};
+    }}
+
+    .hero {{
+        background: linear-gradient(120deg, #064E3B, #0F766E, #164E63);
+        padding: 38px;
+        border-radius: 20px;
+        color: white;
+        margin-bottom: 25px;
+    }}
+
+    .hero h1 {{
+        color: white !important;
+        font-size: 42px;
+    }}
+
+    .hero p {{
+        color: #D1FAE5 !important;
+        font-size: 17px;
+    }}
+
+    .info-card {{
+        background-color: {card};
+        border: 1px solid {accent}44;
+        padding: 22px;
+        border-radius: 15px;
+        min-height: 145px;
+    }}
+
+    .info-card h3 {{
+        color: {accent} !important;
+    }}
+
+    .info-card p {{
+        color: {muted} !important;
+    }}
+
+    div.stButton > button {{
+        background-color: {accent};
+        color: #071A16;
+        border-radius: 10px;
+        border: none;
+        font-weight: bold;
+        padding: 10px 22px;
+    }}
+
+    div.stButton > button:hover {{
+        background-color: #5EEAD4;
+        color: #071A16;
+    }}
+    </style>
+    """,
+    unsafe_allow_html=True
 )
 
-city_data = df[df['City'] == selected_city].copy()
+# -----------------------------------------
+# 6. CITY DATA
+# -----------------------------------------
+city_data = df[df["City"] == selected_city].copy()
+valid_aqi = pd.to_numeric(city_data["AQI"], errors="coerce").dropna()
 
-# AQI Overview
-st.header(f"Air Quality Overview – {selected_city}")
+# -----------------------------------------
+# 7. HOME PAGE
+# -----------------------------------------
+if page == "🏠 Home":
 
-col1, col2, col3 = st.columns(3)
-
-col1.metric(
-    "Average AQI",
-    round(city_data['AQI'].mean(), 2)
-)
-
-col2.metric(
-    "Maximum AQI",
-    round(city_data['AQI'].max(), 2)
-)
-
-col3.metric(
-    "Minimum AQI",
-    round(city_data['AQI'].min(), 2)
-)
-
-# AQI Trend
-st.subheader("📈 AQI Trend")
-
-daily_aqi = (
-    city_data.groupby('Date')['AQI']
-    .mean()
-    .reset_index()
-    .sort_values('Date')
-)
-
-fig = px.line(
-    daily_aqi,
-    x='Date',
-    y='AQI',
-    title=f"Daily AQI Trend – {selected_city}"
-)
-
-st.plotly_chart(fig, use_container_width=True)
-
-# Pollutant Analysis
-st.subheader("🧪 Pollutant Analysis")
-
-available_pollutants = [
-    col for col in features if col in city_data.columns
-]
-
-pollutant_data = (
-    city_data[available_pollutants]
-    .mean()
-    .reset_index()
-)
-
-pollutant_data.columns = ['Pollutant', 'Average Level']
-
-fig2 = px.bar(
-    pollutant_data,
-    x='Pollutant',
-    y='Average Level',
-    title=f"Average Pollutant Levels – {selected_city}"
-)
-
-st.plotly_chart(fig2, use_container_width=True)
-
-# AI Prediction
-st.header("🤖 AI-Based AQI Prediction")
-
-st.write(
-    "Enter pollutant readings to estimate the AQI."
-)
-
-user_input = {}
-
-for feature in features:
-    default_value = float(df[feature].median())
-
-    user_input[feature] = st.number_input(
-        f"Enter {feature}",
-        min_value=0.0,
-        value=max(0.0, default_value),
-        step=1.0
+    st.markdown(
+        """
+        <div class="hero">
+            <h1>🌍 Welcome to AirAware</h1>
+            <p>Understand the air you breathe. Explore pollution.
+            Estimate air quality. Make informed decisions.</p>
+            <p><b>AI-Powered Air Quality & Health Risk Intelligence System</b></p>
+        </div>
+        """,
+        unsafe_allow_html=True
     )
 
-if st.button("Predict AQI"):
+    st.subheader("Making Air Quality Data Understandable")
 
-    input_df = pd.DataFrame([user_input])
+    st.write(
+        "AirAware is a data analytics and machine-learning project "
+        "that explores historical air pollution patterns across Indian cities."
+    )
 
-    predicted_aqi = float(model.predict(input_df)[0])
+    c1, c2, c3 = st.columns(3)
 
-    if predicted_aqi < 0 or predicted_aqi > 500:
-        st.warning(
-            "Prediction is outside the Indian AQI scale. "
-            "Please review your input values."
+    with c1:
+        st.markdown(
+            '<div class="info-card"><h3>📊 Explore</h3>'
+            '<p>Understand historical AQI patterns and pollution trends.</p></div>',
+            unsafe_allow_html=True
         )
+
+    with c2:
+        st.markdown(
+            '<div class="info-card"><h3>🤖 Predict</h3>'
+            '<p>Estimate AQI using pollutant readings and a trained ML model.</p></div>',
+            unsafe_allow_html=True
+        )
+
+    with c3:
+        st.markdown(
+            '<div class="info-card"><h3>❤️ Understand</h3>'
+            '<p>Explore general health guidance related to AQI categories.</p></div>',
+            unsafe_allow_html=True
+        )
+
+    st.divider()
+    st.subheader("Explore Your City's Air Quality")
+
+    st.write(f"Your currently selected city is **{selected_city}**.")
+
+    if not valid_aqi.empty:
+        st.metric("Average Historical AQI", round(valid_aqi.mean(), 2))
+
+    st.info("Choose Dashboard or Pollution Analysis from the sidebar to explore the data.")
+
+# -----------------------------------------
+# 8. DASHBOARD PAGE
+# -----------------------------------------
+elif page == "📊 Dashboard":
+
+    st.title("📊 Air Quality Dashboard")
+    st.caption(f"Historical air quality overview for {selected_city}")
+
+    if valid_aqi.empty:
+        st.warning("No valid AQI data available for this city.")
+    else:
+        avg_aqi = valid_aqi.mean()
+        max_aqi = valid_aqi.max()
+        min_aqi = valid_aqi.min()
+
+        col1, col2, col3, col4 = st.columns(4)
+
+        col1.metric("Average AQI", round(avg_aqi, 2))
+        col2.metric("Maximum AQI", round(max_aqi, 2))
+        col3.metric("Minimum AQI", round(min_aqi, 2))
+        col4.metric("Records", len(valid_aqi))
+
+        st.divider()
+        st.subheader("📈 Historical AQI Trend")
+
+        daily_aqi = (
+            city_data.groupby("Date")["AQI"]
+            .mean()
+            .reset_index()
+            .dropna()
+            .sort_values("Date")
+        )
+
+        if not daily_aqi.empty:
+            fig = px.line(
+                daily_aqi,
+                x="Date",
+                y="AQI",
+                title=f"AQI Trend in {selected_city}",
+                markers=True
+            )
+            fig.update_layout(template=template)
+            st.plotly_chart(fig, use_container_width=True)
+
+        category = get_aqi_category(avg_aqi)
+        st.info(f"Average AQI category: **{category}**")
+
+# -----------------------------------------
+# 9. POLLUTION ANALYSIS PAGE
+# -----------------------------------------
+elif page == "🧪 Pollution Analysis":
+
+    st.title("🧪 Pollution Analysis")
+    st.write(f"Explore pollutant levels in **{selected_city}**.")
+
+    available_pollutants = [
+        feature for feature in features
+        if feature in city_data.columns
+    ]
+
+    if available_pollutants:
+        pollutant_data = (
+            city_data[available_pollutants]
+            .apply(pd.to_numeric, errors="coerce")
+            .mean()
+            .reset_index()
+        )
+
+        pollutant_data.columns = ["Pollutant", "Average Level"]
+        pollutant_data = pollutant_data.dropna()
+
+        fig = px.bar(
+            pollutant_data,
+            x="Pollutant",
+            y="Average Level",
+            color="Average Level",
+            title="Average Pollutant Levels",
+            text_auto=".2f"
+        )
+
+        fig.update_layout(template=template)
+        st.plotly_chart(fig, use_container_width=True)
+
+        st.subheader("Pollutant Data Table")
+        st.dataframe(pollutant_data, use_container_width=True)
 
     else:
-        if predicted_aqi <= 50:
-            category = "Good"
-        elif predicted_aqi <= 100:
-            category = "Satisfactory"
-        elif predicted_aqi <= 200:
-            category = "Moderately Polluted"
-        elif predicted_aqi <= 300:
-            category = "Poor"
-        elif predicted_aqi <= 400:
-            category = "Very Poor"
-        else:
-            category = "Severe"
+        st.warning("No matching pollutant columns were found.")
 
-        st.success("AQI Estimation Completed!")
+    st.divider()
+    st.subheader("Compare Cities by Average AQI")
 
-        st.metric(
-            "Estimated AQI",
-            round(predicted_aqi, 2)
-        )
+    city_comparison = (
+        df.groupby("City")["AQI"]
+        .mean()
+        .dropna()
+        .sort_values(ascending=False)
+        .reset_index()
+    )
 
-        st.subheader(f"AQI Category: {category}")
+    fig2 = px.bar(
+        city_comparison,
+        x="City",
+        y="AQI",
+        title="Average AQI Across Cities"
+    )
+    fig2.update_layout(template=template)
+    st.plotly_chart(fig2, use_container_width=True)
+
+# -----------------------------------------
+# 10. AI PREDICTION PAGE
+# -----------------------------------------
+elif page == "🤖 AI Prediction":
+
+    st.title("🤖 AI-Based AQI Prediction")
+
+    st.write(
+        "Enter pollutant readings below to estimate AQI "
+        "using the trained machine-learning model."
+    )
+
+    user_input = {}
+
+    col1, col2 = st.columns(2)
+
+    for i, feature in enumerate(features):
+        try:
+            default_value = float(
+                pd.to_numeric(df[feature], errors="coerce").median()
+            )
+            if pd.isna(default_value):
+                default_value = 0.0
+        except Exception:
+            default_value = 0.0
+
+        with (col1 if i % 2 == 0 else col2):
+            user_input[feature] = st.number_input(
+                f"{feature}",
+                min_value=0.0,
+                value=max(0.0, default_value),
+                step=0.1,
+                key=f"prediction_{feature}"
+            )
+
+    if st.button("🚀 Predict Air Quality", use_container_width=True):
+
+        input_df = pd.DataFrame([user_input], columns=features)
+
+        try:
+            predicted_aqi = float(model.predict(input_df)[0])
+
+            if predicted_aqi < 0 or predicted_aqi > 500:
+                st.warning(
+                    "The estimate is outside the Indian AQI scale. "
+                    "Please review the input readings."
+                )
+            else:
+                category = get_aqi_category(predicted_aqi)
+
+                st.success("AQI estimation completed!")
+
+                col1, col2 = st.columns(2)
+
+                col1.metric("Estimated AQI", round(predicted_aqi, 2))
+                col2.metric("AQI Category", category)
+
+                st.info(get_aqi_advice(category))
+
+        except Exception as e:
+            st.error(f"Prediction could not be completed: {e}")
+
+# -----------------------------------------
+# 11. HEALTH INSIGHTS PAGE
+# -----------------------------------------
+elif page == "❤️ Health Insights":
+
+    st.title("❤️ Air Quality & Health Insights")
+
+    st.write(
+        "Air pollution can affect people differently. "
+        "These general suggestions help explain AQI categories."
+    )
+
+    health_data = [
+        ("Good", "0–50", "Air quality is considered good."),
+        ("Satisfactory", "51–100", "Generally acceptable; sensitive people should monitor symptoms."),
+        ("Moderately Polluted", "101–200", "Sensitive individuals may experience discomfort."),
+        ("Poor", "201–300", "Reduce prolonged outdoor exertion."),
+        ("Very Poor", "301–400", "Avoid prolonged outdoor exertion."),
+        ("Severe", "401–500", "Minimize outdoor exposure and follow official guidance.")
+    ]
+
+    for category, scale, advice in health_data:
+        with st.expander(f"{category} | AQI {scale}"):
+            st.write(advice)
+
+    st.warning(
+        "This section provides general educational information, "
+        "not medical diagnosis or personalized medical advice."
+    )
+
+# -----------------------------------------
+# 12. ABOUT PAGE
+# -----------------------------------------
+elif page == "ℹ️ About AirAware":
+
+    st.title("ℹ️ About AirAware")
+
+    st.markdown(
+        """
+        ### 🌍 AI-Powered Air Quality & Health Risk Intelligence System
+
+        **AirAware** is a student data analytics and machine-learning project
+        designed to explore historical air quality data in Indian cities.
+
+        ### Project objectives
+        - Explore historical AQI patterns.
+        - Analyze major air pollutants.
+        - Compare air quality across cities.
+        - Estimate AQI using a trained machine-learning model.
+        - Present general health information related to air quality.
+
+        ### Technologies used
+        - Python
+        - Pandas and NumPy
+        - Plotly
+        - Scikit-learn
+        - Joblib
+        - Streamlit
+
+        ### Dataset
+        The current project dataset covers historical observations from
+        **2015 to 2020**.
+
+        ### Important limitations
+        - This is historical data, not a live air-quality monitoring service.
+        - Model predictions are experimental estimates, not official CPCB readings.
+        - The model does not forecast future AQI.
+        - Health information is general guidance, not medical advice.
+        """
+    )
+
+# -----------------------------------------
+# 13. FOOTER
+# -----------------------------------------
+st.divider()
 
 st.caption(
-    "AirAware uses historical data. Estimates are experimental "
-    "and are not official CPCB readings or medical advice."
+    "🌍 AirAware | AI-Powered Air Quality & Health Risk Intelligence System "
+    "| Educational project using historical data (2015–2020)."
 )
