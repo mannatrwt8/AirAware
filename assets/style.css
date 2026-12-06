@@ -1,0 +1,93 @@
+
+/* ==================================
+   AIR AWARE - PREMIUM WEBSITE THEME
+================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=Playfair+Display:wght@600;700&display=swap');
+
+:root {
+    --forest: #123d32;
+    --emerald: #168568;
+    --mint: #dff3e9;
+    --cream: #f7faf6;
+    --dark: #14251f;
+    --muted: #718078;
+}
+
+html, body, [class*="css"] {
+    font-family: 'DM Sans', sans-serif;
+}
+
+.stApp {
+    background: var(--cream);
+    color: var(--dark);
+}
+
+header[data-testid="stHeader"] {
+    background: transparent;
+}
+
+.block-container {
+    padding-top: 2rem;
+    padding-bottom: 4rem;
+    max-width: 1250px;
+}
+
+h1, h2, h3 {
+    color: var(--forest);
+    font-weight: 800;
+}
+
+h1 {
+    font-family: 'Playfair Display', serif;
+}
+
+p {
+    line-height: 1.7;
+}
+
+.stButton > button {
+    background: var(--emerald);
+    color: white;
+    border: none;
+    border-radius: 12px;
+    padding: 0.65rem 1.4rem;
+    font-weight: 700;
+    transition: 0.25s ease;
+}
+
+.stButton > button:hover {
+    background: var(--forest);
+    color: white;
+    transform: translateY(-2px);
+}
+
+div[data-testid="stMetric"] {
+    background: white;
+    border: 1px solid #e3eee7;
+    border-radius: 16px;
+    padding: 20px;
+    box-shadow: 0 5px 20px rgba(18, 61, 50, 0.05);
+}
+
+div[data-testid="stSidebar"] {
+    background: var(--forest);
+}
+
+div[data-testid="stSidebar"] * {
+    color: white;
+}
+
+.stTextInput input,
+.stNumberInput input,
+.stSelectbox div[data-baseweb="select"] {
+    border-radius: 10px;
+}
+
+hr {
+    border-color: #dce9df;
+}
+
+footer {
+    visibility: hidden;
+}
