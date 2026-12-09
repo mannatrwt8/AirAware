@@ -3,6 +3,8 @@ import streamlit as st
 import pandas as pd
 from pathlib import Path
 
+from views import prediction
+
 from views.data_loader import (
     load_air_quality_data,
     get_available_cities
@@ -384,17 +386,7 @@ elif st.session_state.page == "Explore India":
 
 elif st.session_state.page == "AI Prediction":
 
-    st.title("🤖 AirAware AI Prediction Lab")
-
-    st.write("""
-    Explore how pollutant readings can be used to estimate
-    air quality using the trained machine-learning model.
-    """)
-
-    st.info(
-        "The model connection and interactive pollutant "
-        "simulator will be added in the next development stage."
-    )
+    prediction.show()
 
 # ==========================================
 # 10. ABOUT PAGE
